@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Video Swipe File</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --card: #1a1d27;
+    --border: #2d3240;
+    --text: #e8eaed;
+    --text-muted: #9aa0a6;
+    --accent: #6c8cff;
+    --accent-soft: rgba(108, 140, 255, 0.15);
+    --tof: #60a5fa;
+    --mof: #a78bfa;
+    --bof: #f472b6;
+    --danger: #f87171;
+    --success: #34d399;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  .header {
+    background: linear-gradient(180deg, #151822 0%, var(--bg) 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 1.75rem 1.5rem 1.25rem;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .container { max-width: 900px; margin: 0 auto; }
+  .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.75rem; }
+  h1 { font-size: 1.6rem; font-weight: 700; }
+  .subtitle { color: var(--text-muted); font-size: 0.9rem; }
+  .btn {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 0.6rem 1.1rem;
+    font-size: 0.9rem;
+    cursor: pointer;
+    font-weight: 500;
+  }
+  .btn:hover { opacity: 0.9; }
+  .btn-secondary { background: var(--card); border: 1px solid var(--border); color: var(--text); }
+  .btn-success { background: var(--success); color: #0f1117; }
+  .btn-danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); padding: 0.35rem 0.7rem; font-size: 0.8rem; }
+  .filters { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .filter-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 0.4rem 0.8rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .filter-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .main { padding: 1.5rem; }
+  .list { display: flex; flex-direction: column; gap: 0.75rem; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.1rem 1.25rem;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .card:hover { border-color: #3d4455; }
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+  .card-link { color: var(--accent); text-decoration: none; font-size: 0.85rem; word-break: break-all; }
+  .card-link:hover { text-decoration: underline; }
+  .badge { font-size: 0.7rem; padding: 0.2rem 0.5rem; border-radius: 999px; }
+  .badge.tof { background: rgba(96,165,250,0.15); color: var(--tof); }
+  .badge.mof { background: rgba(167,139,250,0.15); color: var(--mof); }
+  .badge.bof { background: rgba(244,114,182,0.15); color: var(--bof); }
+  .card-notes {
+    margin-top: 0.6rem;
+    font-size: 0.88rem;
+    color: #c5c8ce;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .empty { text-align: center; padding: 4rem 1rem; color: var(--text-muted); }
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+    display: none; align-items: center; justify-content: center; z-index: 200; padding: 1rem;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    max-width: 680px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 1.5rem;
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; }
+  .modal h2 { font-size: 1.25rem; }
+  .close { background: none; border: none; color: var(--text-muted); font-size: 1.6rem; cursor: pointer; }
+  .form-group { margin-bottom: 1rem; }
+  .form-group label { display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.35rem; text-transform: uppercase; letter-spacing: 0.03em; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%; background: #252a36; border: 1px solid var(--border); border-radius: 8px;
+    padding: 0.65rem 0.75rem; color: var(--text); font-size: 0.95rem; font-family: inherit;
+  }
+  .form-group textarea { min-height: 180px; resize: vertical; }
+  .form-actions { display: flex; gap: 0.5rem; margin-top: 1.25rem; flex-wrap: wrap; }
+  .ai-box {
+    background: #252a36; border-radius: 10px; padding: 1rem; margin: 1rem 0;
+    border: 1px dashed var(--border);
+  }
+  .ai-box h4 { font-size: 0.85rem; margin-bottom: 0.5rem; color: var(--accent); }
+  .prompt-preview {
+    background: #1a1d27; border-radius: 6px; padding: 0.75rem; font-size: 0.8rem;
+    color: #c5c8ce; white-space: pre-wrap; max-height: 120px; overflow-y: auto; margin-bottom: 0.75rem;
+  }
+  .video-preview { background: #252a36; border-radius: 8px; padding: 0.75rem; margin-bottom: 1rem; font-size: 0.85rem; }
+  .video-preview a { color: var(--accent); word-break: break-all; }
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; background: var(--success); color: #0f1117;
+    padding: 0.6rem 1rem; border-radius: 8px; font-size: 0.85rem; display: none; z-index: 300;
+  }
+  .header-actions { display: flex; gap: 0.5rem; }
+  @media (max-width: 600px) { .header-top { flex-direction: column; align-items: flex-start; } }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="container">
+    <div class="header-top">
+      <div>
+        <h1>Video Swipe File</h1>
+        <p class="subtitle">Send links to Grok → paste analysis back here.</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-success" id="quick-add-btn">Add from Grok</button>
+        <button class="btn" id="add-btn">+ Add Video</button>
+      </div>
+    </div>
+    <div class="filters">
+      <button class="filter-btn active" data-filter="all">All</button>
+      <button class="filter-btn" data-filter="TOF">TOF</button>
+      <button class="filter-btn" data-filter="MOF">MOF</button>
+      <button class="filter-btn" data-filter="BOF">BOF</button>
+    </div>
+  </div>
+</header>
+
+<main class="main">
+  <div class="container">
+    <div class="list" id="list"></div>
+    <div class="empty" id="empty">
+      No videos yet.<br>Send a link to Grok, then click <strong>Add from Grok</strong>.
+    </div>
+  </div>
+</main>
+
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modal-title">Add Video</h2>
+      <button class="close" id="close">&times;</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Saved!</div>
+
+<script>
+const STORAGE_KEY = 'videoSwipeFile_v1';
+
+function safeLocalStorage() {
+  try {
+    const test = '__storage_test__';
+    localStorage.setItem(test, test);
+    localStorage.removeItem(test);
+    return true;
+  } catch (e) { return false; }
+}
+const storageAvailable = safeLocalStorage();
+
+function loadVideos() {
+  if (!storageAvailable) return [];
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    return saved ? JSON.parse(saved) : [];
+  } catch (e) { return []; }
+}
+
+function saveVideos(data) {
+  if (!storageAvailable) return;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+let videos = loadVideos();
+let currentFilter = 'all';
+let editingId = null;
+
+const listEl = document.getElementById('list');
+const emptyEl = document.getElementById('empty');
+const modal = document.getElementById('modal');
+const modalTitle = document.getElementById('modal-title');
+const modalBody = document.getElementById('modal-body');
+const toast = document.getElementById('toast');
+
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.style.display = 'block';
+  setTimeout(() => toast.style.display = 'none', 2000);
+}
+
+function buildPrompt(link) {
+  return `Analyze this Instagram Reel and write notes on what made it work.
+
+Link: ${link}
+
+Cover:
+1. Hook (first 1-3 seconds)
+2. Structure / format
+3. Pacing & editing
+4. Visual style / text / audio
+5. Why it works
+6. Elements that can be repurposed to other niches
+7. Best funnel stage (TOF / MOF / BOF) and why
+
+Write clear, reusable notes.`;
+}
+
+function render() {
+  const filtered = currentFilter === 'all' ? videos : videos.filter(v => v.funnel === currentFilter);
+  listEl.innerHTML = '';
+  if (filtered.length === 0) {
+    emptyEl.style.display = 'block';
+    return;
+  }
+  emptyEl.style.display = 'none';
+
+  [...filtered].reverse().forEach(v => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    const notesPreview = v.notes ? v.notes.replace(/\n/g, ' ') : 'No notes yet';
+    card.innerHTML = `
+      <div class="card-top">
+        <a class="card-link" href="${v.link}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${v.link}</a>
+        <span class="badge ${v.funnel.toLowerCase()}">${v.funnel}</span>
+      </div>
+      <div class="card-notes">${notesPreview}</div>
+    `;
+    card.addEventListener('click', () => openEdit(v.id));
+    listEl.appendChild(card);
+  });
+}
+
+function openQuickAdd() {
+  editingId = null;
+  modalTitle.textContent = 'Add from Grok';
+  modalBody.innerHTML = `
+    <p style="font-size:0.9rem;color:var(--text-muted);margin-bottom:1rem;">
+      Send the Instagram link to Grok in chat. Then paste the link and Grok’s analysis notes here.
+    </p>
+    <div class="form-group">
+      <label>Instagram Link</label>
+      <input type="url" id="f-link" placeholder="https://www.instagram.com/reel/...">
+    </div>
+    <div class="form-group">
+      <label>Funnel Stage</label>
+      <select id="f-funnel">
+        <option value="TOF">TOF — Top of Funnel</option>
+        <option value="MOF">MOF — Middle of Funnel</option>
+        <option value="BOF">BOF — Bottom of Funnel</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Grok’s Analysis Notes</label>
+      <textarea id="f-notes" placeholder="Paste the notes Grok wrote here..."></textarea>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-success" id="save-btn">Save to Swipe File</button>
+      <button class="btn btn-secondary" id="cancel-btn">Cancel</button>
+    </div>
+  `;
+  modal.classList.add('open');
+  bindForm();
+}
+
+function openAdd() {
+  editingId = null;
+  modalTitle.textContent = 'Add Video';
+  modalBody.innerHTML = `
+    <div class="form-group">
+      <label>Instagram Link</label>
+      <input type="url" id="f-link" placeholder="https://www.instagram.com/reel/...">
+    </div>
+    <div class="form-group">
+      <label>Funnel Stage</label>
+      <select id="f-funnel">
+        <option value="TOF">TOF — Top of Funnel</option>
+        <option value="MOF">MOF — Middle of Funnel</option>
+        <option value="BOF">BOF — Bottom of Funnel</option>
+      </select>
+    </div>
+    <div class="ai-box">
+      <h4>Generate Prompt for Grok</h4>
+      <div class="prompt-preview" id="prompt-preview">Enter a link above, then generate.</div>
+      <button class="btn btn-secondary" id="gen-prompt">Generate Prompt</button>
+      <button class="btn btn-success" id="copy-prompt" style="margin-left:0.5rem;display:none;">Copy Prompt</button>
+    </div>
+    <div class="form-group">
+      <label>Notes</label>
+      <textarea id="f-notes" placeholder="Paste analysis here later..."></textarea>
+    </div>
+    <div class="form-actions">
+      <button class="btn" id="save-btn">Save</button>
+      <button class="btn btn-secondary" id="cancel-btn">Cancel</button>
+    </div>
+  `;
+  modal.classList.add('open');
+  bindForm();
+}
+
+function openEdit(id) {
+  const v = videos.find(x => x.id === id);
+  if (!v) return;
+  editingId = id;
+  modalTitle.textContent = 'Edit';
+  modalBody.innerHTML = `
+    <div class="video-preview">
+      <a href="${v.link}" target="_blank" rel="noopener">${v.link}</a>
+    </div>
+    <div class="form-group">
+      <label>Funnel Stage</label>
+      <select id="f-funnel">
+        <option value="TOF" ${v.funnel==='TOF'?'selected':''}>TOF — Top of Funnel</option>
+        <option value="MOF" ${v.funnel==='MOF'?'selected':''}>MOF — Middle of Funnel</option>
+        <option value="BOF" ${v.funnel==='BOF'?'selected':''}>BOF — Bottom of Funnel</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Notes</label>
+      <textarea id="f-notes">${v.notes || ''}</textarea>
+    </div>
+    <div class="form-actions">
+      <button class="btn" id="save-btn">Save</button>
+      <button class="btn btn-danger" id="delete-btn">Delete</button>
+      <button class="btn btn-secondary" id="cancel-btn">Cancel</button>
+    </div>
+  `;
+  modal.classList.add('open');
+  bindForm();
+}
+
+function bindForm() {
+  const genBtn = document.getElementById('gen-prompt');
+  const copyBtn = document.getElementById('copy-prompt');
+  const linkInput = document.getElementById('f-link');
+  const preview = document.getElementById('prompt-preview');
+
+  if (genBtn && linkInput && preview) {
+    genBtn.onclick = () => {
+      const link = linkInput.value.trim();
+      if (!link) return alert('Enter an Instagram link first');
+      preview.textContent = buildPrompt(link);
+      if (copyBtn) copyBtn.style.display = 'inline-block';
+    };
+  }
+
+  if (copyBtn && preview) {
+    copyBtn.onclick = () => {
+      navigator.clipboard.writeText(preview.textContent).then(() => showToast('Prompt copied')).catch(() => alert('Copy failed'));
+    };
+  }
+
+  const saveBtn = document.getElementById('save-btn');
+  if (saveBtn) saveBtn.onclick = saveCurrent;
+  const cancelBtn = document.getElementById('cancel-btn');
+  if (cancelBtn) cancelBtn.onclick = closeModal;
+  const del = document.getElementById('delete-btn');
+  if (del) del.onclick = deleteCurrent;
+}
+
+function saveCurrent() {
+  if (!storageAvailable) {
+    alert('Saving is not available in this view. Download the file and open it directly in your browser.');
+    return;
+  }
+  const linkInput = document.getElementById('f-link');
+  const link = linkInput ? linkInput.value.trim() : (editingId ? videos.find(v => v.id === editingId).link : '');
+  const funnel = document.getElementById('f-funnel').value;
+  const notes = document.getElementById('f-notes').value.trim();
+
+  if (!link) return alert('Please add an Instagram link');
+
+  if (editingId) {
+    const v = videos.find(x => x.id === editingId);
+    v.funnel = funnel;
+    v.notes = notes;
+  } else {
+    videos.push({
+      id: Date.now().toString(),
+      link,
+      funnel,
+      notes,
+      added: new Date().toISOString()
+    });
+  }
+  saveVideos(videos);
+  showToast('Saved to swipe file');
+  closeModal();
+  render();
+}
+
+function deleteCurrent() {
+  if (!confirm('Delete this video?')) return;
+  videos = videos.filter(v => v.id !== editingId);
+  saveVideos(videos);
+  closeModal();
+  render();
+}
+
+function closeModal() {
+  modal.classList.remove('open');
+  editingId = null;
+}
+
+document.getElementById('add-btn').onclick = openAdd;
+document.getElementById('quick-add-btn').onclick = openQuickAdd;
+document.getElementById('close').onclick = closeModal;
+modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = btn.dataset.filter;
+    render();
+  });
+});
+
+render();
+</script>
+</body>
+</html>
